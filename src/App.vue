@@ -5,11 +5,13 @@ import './assets/todo.css'
 interface TodoList { id: string; name: string }
 interface Todo { id: number; listId: string; text: string; done: boolean; important: boolean; myDay: boolean }
 
+// Smart lists are virtual views; they filter todos instead of storing their own tasks.
 const smartLists = [
   { id: 'myday', name: 'My Day', icon: '☀' },
   { id: 'important', name: 'Important', icon: '☆' },
 ]
 
+// Restore the complete app state so lists and tasks survive page refreshes.
 const stored = JSON.parse(localStorage.getItem('todo-app') ?? 'null')
 
 const lists = ref<TodoList[]>(stored?.lists ?? [
@@ -28,6 +30,7 @@ const newTodo = ref('')
 const newList = ref('')
 const showCompleted = ref(true)
 
+// Persist state whenever a list, todo, or the selected view changes.
 watch([lists, todos, activeId], () => {
   localStorage.setItem('todo-app', JSON.stringify({ lists: lists.value, todos: todos.value, activeId: activeId.value }))
 }, { deep: true })
@@ -39,6 +42,7 @@ const title = computed(() =>
 )
 const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
+// Smart views match todo flags, while custom and default lists match listId.
 function inList(t: Todo, id: string) {
   if (id === 'myday') return t.myDay
   if (id === 'important') return t.important
@@ -53,6 +57,7 @@ const count = (id: string) => todos.value.filter(t => !t.done && inList(t, id)).
 function addTodo() {
   const text = newTodo.value.trim()
   if (!text) return
+  // Smart views receive flags instead of a list-specific listId.
   todos.value.push({
     id: Date.now(),
     text,
@@ -79,6 +84,7 @@ function addList() {
 
 function removeList(id: string) {
   lists.value = lists.value.filter(l => l.id !== id)
+  // Remove orphaned tasks when their containing list is deleted.
   todos.value = todos.value.filter(t => t.listId !== id)
   activeId.value = 'myday'
 }
